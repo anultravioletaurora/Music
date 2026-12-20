@@ -59,11 +59,12 @@ const keys = chord(prog).voicing()
   .struct("x ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~")
   .s("gm_epiano1").gain(.45).room(.5)
 
+// three notes a bar, held, starting on beat 2 so the bass hook has the downbeat
 const lead = note(`<
-  [~ ~ b4 d5 e5@2 ~ g5 ~ e5 ~ d5 e5@4]
-  [~ ~ c#5 d5 e5@2 ~ a5 ~ g5 ~ e5 d5@4]
->`).s("gm_alto_sax").release(.15)
-  .gain(.7).delay(.15).delaytime(.375).room(.35)
+  [~ ~ ~ ~ b4 d5 e5@6 ~ ~ ~ ~]
+  [~ ~ ~ ~ a5@2 g5@2 e5@6 ~ ~]
+>`).s("gm_alto_sax").release(.2)
+  .gain(.7).room(.35)
 
 // horn-section double: a tenor sax an octave below the alto
 const leadHigh = lead.add(note(-12)).s("gm_tenor_sax").gain(.45)
