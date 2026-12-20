@@ -1,4 +1,4 @@
-// Jellify 2.0 trailer: score sketch, synth funk (Strudel)
+// Nitrofonk: Jellify 2.0 trailer score (Strudel)
 // Paste into https://strudel.cc and press Ctrl+Enter (Cmd+Enter on Mac).
 //
 // Original sketch. Hard-hitting synth funk / electro-funk: everything hangs off a
@@ -16,9 +16,9 @@
 //   0:16 Liquid Glass   4 bars   + electric piano and hats
 //   0:24 native Search  4 bars   + clap, snare and ghost notes, open hats: full groove
 //   0:32 Material 3     4 bars   stabs switch to a square "clav"
-//   0:40 montage        8 bars   the sax lead answers the bass; bar 8: break + riser
+//   0:40 montage        8 bars   the sax calls, the bass answers; bar 8: break + riser
 //   0:56 performance    8 bars   the drop: up a whole step, tenor sax doubles the lead
-//   1:12 make it yours  4 bars   home key, everything in
+//   1:12 make it yours  4 bars   home key, everything in; the sax echoes the hook, then a bluesy lick
 //   1:20 outro          4 bars   bars 1-2 drums out (still here), bars 3-4 C, D, E (end card)
 
 setcpm(120 / 4)
@@ -69,6 +69,54 @@ const lead = note(`<
 // horn-section double: a tenor sax an octave below the alto
 const leadHigh = lead.add(note(-12)).s("gm_tenor_sax").gain(.45)
 
+// The montage and "make it yours" get their own sax lines. Each is two layers:
+// quick notes and grace notes, plus the long held notes, which scoop up a
+// semitone and a half into pitch like a sax player bending in
+const sax = (line) => line.s("gm_alto_sax").release(.15).gain(.7).room(.35)
+const scooped = (line) => sax(line).penv(1.5).pattack(.09)
+
+// montage: call and response. The sax calls into the gap, then lays out so the
+// bass hook can answer; the second half climbs higher, and bar 8 runs into the drop
+const montageSax = stack(
+  sax(note(`<
+    [~ ~ ~ ~ [~ f#4] g4@2 ~ b4@2 ~ ~ ~ ~ ~ ~]
+    [e5@3 d5 b4@2 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]
+    [~ ~ ~ ~ ~ ~ [a4 b4] d5@2 ~ e5@2 ~ ~ ~ ~]
+    [f#5@2 e5@2 c#5@2 [d5 c#5] b4@2 a4@7]
+    [~ ~ ~ ~ [~ f#4] g4@2 ~ b4@2 ~ ~ ~ ~ ~ ~]
+    [~ ~ g5@2 ~ e5 ~ c#5@3 ~ ~ ~ ~ ~ ~]
+    [~ ~ ~ ~ ~ ~ ~ ~ d5 e5 f#5@2 ~ ~ ~ ~]
+    [f#5@2 e5 ~ c#5 ~ a4 ~ [g4 a4] b4@4 ~ ~ ~]
+  >`)),
+  scooped(note(`<
+    [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ d5@4]
+    ~
+    [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ g5@4]
+    ~
+    [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ e5@4]
+    ~
+    [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ g5@4]
+    ~
+  >`))
+)
+
+// make it yours: the sax picks up the bass hook's own pickup (g, a, b), holds a
+// bent e, then a bluesy lick with A# grace notes and a run up to the top
+const yoursSax = stack(
+  sax(note(`<
+    [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ g4 a4 ~ b4]
+    [~ ~ ~ ~ ~ ~ ~ [d5 e5] ~ c#5 ~ a4@3 ~ ~]
+    [~ ~ [a#4 b4] ~ d5 ~ [a#4 b4] ~ g4@2 ~ e4@4 ~]
+    [~ ~ ~ ~ a4 b4 c#5 e5 ~ f#5 ~ e5@4 ~]
+  >`)),
+  scooped(note(`<
+    ~
+    [e5@6 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]
+    ~
+    ~
+  >`))
+)
+
 // the drop: melodic parts up a whole step
 const up = (p) => p.add(note(2))
 
@@ -102,7 +150,7 @@ const liquidGlass = stack(bass, bassSub, stabs, keys, kick, hats)
 const search      = stack(bass, bassSub, stabs, keys, kick, clap, hats, openHh)
 const material    = stack(bass, bassSub, clav, keys, kick, clap, hats, openHh, shaker)
 const montage     = stack(
-  bass, bassSub, stabs, keys, lead, hats,
+  bass, bassSub, stabs, keys, montageSax, hats,
   kick.mask("<1 1 1 1 1 1 1 0>"),
   clap.mask("<1 1 1 1 1 1 1 0>"),
   openHh.mask("<1 1 1 1 1 1 1 0>"),
@@ -114,7 +162,7 @@ const drop        = stack(
   up(stack(bass, bassSub, stabs, keys, lead, leadHigh)),
   kick, clap, hats, openHh, shaker
 )
-const makeItYours = stack(bass, bassSub, stabs, clav, keys, lead, kick, clap, hats, openHh, shaker)
+const makeItYours = stack(bass, bassSub, stabs, clav, keys, yoursSax, kick, clap, hats, openHh, shaker)
 const stillHere   = stack(bass, bassSub, keys)
 const endHits     = s("<[[cr, bd] [cr, bd]] [cr, bd]>").bank("RolandTR909").gain(.9).room(.8)
 const endCard     = stack(endHits, cadence, cadenceBass, kick.mask("<1 0>"), clap.mask("<1 0>"))
