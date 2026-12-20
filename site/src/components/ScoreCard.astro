@@ -1,0 +1,71 @@
+---
+import { mdiPlayCircle } from '@mdi/js'
+import Icon from './Icon.astro'
+import { formatTime, type Project, type Score } from '@/lib/scores'
+
+interface Props {
+	project: Project
+	score: Score
+}
+
+const { project, score } = Astro.props
+---
+
+<a class='card' href={`/${project.slug}/${score.slug}`}>
+	<Icon path={mdiPlayCircle} />
+	<span class='text'>
+		<strong>{score.title}</strong>
+		{score.summary && <small>{score.summary}</small>}
+	</span>
+	{score.seconds && <span class='length'>{formatTime(score.seconds)}</span>}
+</a>
+
+<style>
+	.card {
+		display: flex;
+		align-items: flex-start;
+		gap: 1rem;
+		color: var(--color);
+		text-decoration: none;
+		border: 2px solid var(--border-color);
+		border-radius: 14px;
+		padding: 1rem 1.25rem;
+	}
+
+	.card:hover,
+	.card:focus-visible {
+		border-color: var(--primary);
+	}
+
+	.card > :global(.icon) {
+		width: 2rem;
+		height: 2rem;
+		color: var(--primary);
+	}
+
+	.text {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+	}
+
+	strong {
+		font-size: 1.125rem;
+	}
+
+	small {
+		font-size: 0.9375rem;
+		color: var(--neutral);
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	.length {
+		font-variant-numeric: tabular-nums;
+		font-weight: 600;
+		color: var(--neutral);
+	}
+</style>

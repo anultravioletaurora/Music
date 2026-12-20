@@ -1,0 +1,20 @@
+/**
+ * Deployed the same way as violetcaulfield.com: a static-assets Worker with a custom domain
+ * https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "violetcaulfield-music",
+	"compatibility_date": "2026-10-01",
+	"observability": {
+		"enabled": true,
+	},
+	// The domain's DNS is on Cloudflare, so the first deploy creates the subdomain's DNS record and certificate
+	"routes": [{ "pattern": "music.violetcaulfield.com", "custom_domain": true }],
+	"preview_urls": true,
+	// Every page is static, so there's no Worker script: everything is served straight from the build output
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "404-page",
+	},
+}

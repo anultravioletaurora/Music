@@ -1,0 +1,28 @@
+---
+import Layout from '@/layouts/Layout.astro'
+import { SITE_NAME } from '@/config'
+---
+
+<Layout title={`Not found - ${SITE_NAME}`}>
+	<main>
+		<h1>Nothing playing here</h1>
+		<p>That page doesn't exist. <a href='/'>Back to the music</a></p>
+	</main>
+</Layout>
+
+<style>
+	main {
+		max-width: 42rem;
+		margin: 0 auto;
+		padding: 5rem 1rem;
+	}
+
+	p {
+		color: var(--neutral);
+	}
+
+	a {
+		color: var(--primary);
+		font-weight: 600;
+	}
+</style>

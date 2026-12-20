@@ -1,0 +1,420 @@
+---
+import { mdiPause, mdiPlay, mdiSkipPrevious } from '@mdi/js'
+import Icon from './Icon.astro'
+import { formatTime, type Score } from '@/lib/scores'
+
+interface Props {
+	score: Score
+}
+
+const { score } = Astro.props
+const { sections, bars } = score
+---
+
+<section
+	class='player'
+	data-player
+	data-code={score.code}
+	data-bars={bars}
+	aria-label={`Play ${score.title}`}
+>
+	<div class='controls'>
+		<button class='play' type='button' data-play aria-label='Play'>
+			<Icon class='icon-play' path={mdiPlay} />
+			<Icon class='icon-pause' path={mdiPause} />
+		</button>
+		<button
+			class='restart'
+			type='button'
+			data-restart
+			aria-label='Back to the start'
+			title='Back to the start'
+		>
+			<Icon path={mdiSkipPrevious} />
+		</button>
+		<p class='time'>
+			<span data-elapsed>0:00</span>
+			{score.seconds && <span class='total'> / {formatTime(score.seconds)}</span>}
+		</p>
+		<p class='status' data-status role='status'></p>
+	</div>
+
+	{
+		bars > 0 && (
+			<div
+				class='timeline'
+				data-timeline
+				role='slider'
+				tabindex='0'
+				aria-label='Position'
+				aria-valuemin='0'
+				aria-valuemax={bars}
+				aria-valuenow='0'
+				aria-valuetext='Bar 1'
+			>
+				{sections.map((section) => (
+					<span class='segment' style={`flex-grow: ${section.bars}`} />
+				))}
+				<span class='progress' data-progress />
+			</div>
+		)
+	}
+
+	{
+		sections.length > 0 && (
+			<ol class='sections'>
+				{sections.map((section, index) => (
+					<li>
+						<button
+							type='button'
+							data-section={index}
+							data-start={section.start}
+							data-end={section.start + section.bars}
+						>
+							<span class='at'>{section.time}</span>
+							<span class='name'>{section.name}</span>
+							<span class='note'>{section.note}</span>
+						</button>
+					</li>
+				))}
+			</ol>
+		)
+	}
+</section>
+
+<script>
+	import { loadEngine } from '@/scripts/strudel'
+
+	type Pattern = { early: (cycles: number) => Pattern }
+
+	for (const root of document.querySelectorAll<HTMLElement>('[data-player]')) {
+		const code = root.dataset.code!
+		// With no sections in the header there's no known end, so the score loops like it does in the REPL
+		const bars = Number(root.dataset.bars) || Infinity
+		const playButton = root.querySelector<HTMLButtonElement>('[data-play]')!
+		const restartButton =
+			root.querySelector<HTMLButtonElement>('[data-restart]')!
+		const elapsed = root.querySelector<HTMLElement>('[data-elapsed]')!
+		const status = root.querySelector<HTMLElement>('[data-status]')!
+		const timeline = root.querySelector<HTMLElement>('[data-timeline]')
+		const progress = root.querySelector<HTMLElement>('[data-progress]')
+		const sectionButtons = [
+			...root.querySelectorAll<HTMLButtonElement>('[data-section]'),
+		]
+
+		let pattern: Pattern | undefined
+		let playing = false
+		// Playback starts `offset` bars in, so the position is the offset plus the bars played since
+		let offset = 0
+		let position = 0
+		let frame = 0
+
+		const setStatus = (text: string, error = false) => {
+			status.textContent = text
+			status.classList.toggle('error', error)
+		}
+
+		// The clock reads a little below zero for the first few frames after it starts
+		const now = async () =>
+			Math.max(0, (await loadEngine()).scheduler.now() as number)
+
+		function render(cps = 0.5) {
+			elapsed.textContent = formatTime(position / cps)
+			if (timeline && progress && Number.isFinite(bars)) {
+				progress.style.width = `${Math.min(position / bars, 1) * 100}%`
+				timeline.setAttribute('aria-valuenow', String(Math.floor(position)))
+				timeline.setAttribute(
+					'aria-valuetext',
+					`Bar ${Math.floor(position) + 1} of ${bars}`,
+				)
+			}
+			for (const button of sectionButtons) {
+				const start = Number(button.dataset.start)
+				const end = Number(button.dataset.end)
+				button.classList.toggle(
+					'active',
+					(playing || position > 0) && position >= start && position < end,
+				)
+			}
+		}
+
+		function formatTime(seconds: number) {
+			return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+		}
+
+		async function tick() {
+			const repl = await loadEngine()
+			if (!playing) return
+			position = offset + (await now())
+			if (position >= bars) {
+				await stop()
+				position = 0
+			}
+			render(repl.scheduler.cps)
+			frame = requestAnimationFrame(tick)
+		}
+
+		async function play(from = position) {
+			setStatus('Loading sounds…')
+			playButton.disabled = true
+			try {
+				const repl = await loadEngine()
+				// Evaluating runs the score once without starting it, which also sets its tempo
+				pattern ??= (await repl.evaluate(code, false)) as Pattern | undefined
+				if (!pattern) throw new Error('This score has an error in it.')
+				repl.scheduler.stop()
+				offset = from
+				position = from
+				await repl.setPattern(pattern.early(from), true)
+				playing = true
+				root.classList.add('playing')
+				playButton.setAttribute('aria-label', 'Pause')
+				setStatus('')
+				cancelAnimationFrame(frame)
+				frame = requestAnimationFrame(tick)
+			} catch (error) {
+				console.error(error)
+				setStatus(
+					error instanceof Error ? error.message : 'Something went wrong.',
+					true,
+				)
+			} finally {
+				playButton.disabled = false
+			}
+		}
+
+		async function stop() {
+			if (playing) position = offset + (await now())
+			playing = false
+			cancelAnimationFrame(frame)
+			;(await loadEngine()).scheduler.stop()
+			root.classList.remove('playing')
+			playButton.setAttribute('aria-label', 'Play')
+		}
+
+		// Jumps to a bar; keeps playing if it was, otherwise just moves the playhead
+		async function seek(bar: number) {
+			const target = Math.max(0, Math.min(Math.floor(bar), bars - 1))
+			if (playing) return play(target)
+			position = target
+			render()
+		}
+
+		playButton.addEventListener('click', () => (playing ? stop() : play()))
+		restartButton.addEventListener('click', () => seek(0))
+
+		for (const button of sectionButtons) {
+			button.addEventListener('click', () => play(Number(button.dataset.start)))
+		}
+
+		timeline?.addEventListener('click', (event) => {
+			const { left, width } = timeline.getBoundingClientRect()
+			seek(((event.clientX - left) / width) * bars)
+		})
+
+		timeline?.addEventListener('keydown', (event) => {
+			const step = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: 0 }[
+				event.key
+			]
+			if (step === undefined) return
+			event.preventDefault()
+			seek(step === 0 ? bars - 1 : position + step)
+		})
+
+		// Space plays and pauses, unless it's pressing a focused button or typing
+		document.addEventListener('keydown', (event) => {
+			const target = event.target as HTMLElement
+			if (
+				event.code !== 'Space' ||
+				target.closest('button, input, textarea, [role=slider]')
+			)
+				return
+			event.preventDefault()
+			playButton.click()
+		})
+	}
+</script>
+
+<style>
+	.player {
+		border: 2px solid var(--border-color);
+		border-radius: 14px;
+		padding: 1.25rem;
+		transition: border-color 150ms ease;
+	}
+
+	.player.playing {
+		border-color: var(--primary);
+	}
+
+	.controls {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+
+	button {
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+	}
+
+	.play {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		border: none;
+		border-radius: 50%;
+		background: var(--gradient);
+		color: #ffffff;
+	}
+
+	.play:hover,
+	.play:focus-visible {
+		box-shadow: 0 8px 24px -8px var(--primary);
+	}
+
+	.play:disabled {
+		animation: breathe 1.2s ease-in-out infinite;
+		cursor: progress;
+	}
+
+	.play :global(.icon) {
+		width: 2rem;
+		height: 2rem;
+	}
+
+	.play :global(.icon-pause),
+	.playing .play :global(.icon-play) {
+		display: none;
+	}
+
+	.playing .play :global(.icon-pause) {
+		display: block;
+	}
+
+	.restart {
+		display: inline-flex;
+		padding: 0.5rem;
+		border: none;
+		border-radius: 7px;
+		background: none;
+		color: var(--neutral);
+	}
+
+	.restart:hover,
+	.restart:focus-visible {
+		color: var(--primary);
+		background-color: var(--background-50);
+	}
+
+	.time {
+		margin: 0;
+		font-variant-numeric: tabular-nums;
+		font-weight: 700;
+		font-size: 1.125rem;
+	}
+
+	.total {
+		color: var(--neutral);
+		font-weight: 600;
+	}
+
+	.status {
+		margin: 0 0 0 auto;
+		font-size: 0.9375rem;
+		color: var(--neutral);
+	}
+
+	.status.error {
+		color: var(--accent);
+	}
+
+	/* One segment per section, sized by its bars, with the played part filled over the top */
+	.timeline {
+		position: relative;
+		display: flex;
+		gap: 3px;
+		height: 0.75rem;
+		margin-top: 1.25rem;
+		cursor: pointer;
+		border-radius: 4px;
+	}
+
+	.segment {
+		border-radius: 4px;
+		background-color: var(--background-50);
+		outline: 1px solid color-mix(in srgb, var(--border-color) 30%, transparent);
+	}
+
+	.progress {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 0;
+		border-radius: 4px;
+		background: var(--gradient);
+		pointer-events: none;
+	}
+
+	.sections {
+		list-style: none;
+		margin: 1rem 0 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.sections button {
+		width: 100%;
+		display: grid;
+		grid-template-columns: 3rem 9rem 1fr;
+		gap: 0.75rem;
+		align-items: baseline;
+		padding: 0.5rem 0.75rem;
+		border: none;
+		border-radius: 7px;
+		background: none;
+		text-align: left;
+	}
+
+	.sections button:hover,
+	.sections button:focus-visible {
+		background-color: var(--background-25);
+	}
+
+	.sections button.active {
+		background-color: var(--background-50);
+	}
+
+	.sections button.active .name {
+		color: var(--primary);
+	}
+
+	.at {
+		font-variant-numeric: tabular-nums;
+		color: var(--neutral);
+		font-size: 0.9375rem;
+	}
+
+	.name {
+		font-weight: 700;
+	}
+
+	.note {
+		color: var(--neutral);
+		font-size: 0.9375rem;
+	}
+
+	@media (max-width: 40rem) {
+		.sections button {
+			grid-template-columns: 3rem 1fr;
+		}
+
+		.note {
+			grid-column: 2;
+		}
+	}
+</style>

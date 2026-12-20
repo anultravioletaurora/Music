@@ -1,0 +1,83 @@
+---
+import { SITE_NAME, socialLinks } from '@/config'
+import Icon from './Icon.astro'
+---
+
+<footer>
+	<div class='inner'>
+		<p>© {new Date().getFullYear()} {SITE_NAME}. Played with <a href='https://strudel.cc'>Strudel</a>.</p>
+
+		<ul>
+			{
+				socialLinks.map((link) => (
+					<li>
+						<a
+							class='icon-link'
+							href={link.href}
+							rel='me'
+							aria-label={link.label}
+							title={link.label}
+						>
+							<Icon path={link.icon!} />
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</footer>
+
+<style>
+	footer {
+		border-top: 1px solid
+			color-mix(in srgb, var(--border-color) 40%, transparent);
+	}
+
+	.inner {
+		max-width: 64rem;
+		margin: 0 auto;
+		padding: 1.5rem 1rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	p {
+		margin: 0;
+		font-size: 0.875rem;
+		color: var(--neutral);
+	}
+
+	p a {
+		color: inherit;
+	}
+
+	p a:hover,
+	p a:focus-visible {
+		color: var(--accent);
+	}
+
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+	}
+
+	.icon-link {
+		display: inline-flex;
+		padding: 0.5rem;
+		border-radius: 7px;
+		color: var(--neutral);
+	}
+
+	.icon-link:hover,
+	.icon-link:focus-visible {
+		color: var(--accent);
+		background-color: var(--background-50);
+	}
+</style>
