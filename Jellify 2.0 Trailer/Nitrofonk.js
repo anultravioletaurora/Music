@@ -3,7 +3,7 @@
 //
 // Original sketch. Hard-hitting synth funk / electro-funk: everything hangs off a
 // syncopated, slap-style two-bar synth bass hook in E dorian (octave pops, grit),
-// with punchy synth brass, clav stabs, an electric piano, an alto and tenor sax section
+// with punchy synth brass, clav stabs, an electric piano, a tenor sax joined by an alto in the drop
 // and a tight four-on-the-floor funk kit with ghost-note snares.
 //
 // Harmony: Em9 to A9 vamp (i to IV in dorian). The drop moves up a whole
@@ -16,9 +16,9 @@
 //   0:16 Liquid Glass   4 bars   + electric piano and hats
 //   0:24 native Search  4 bars   + clap, snare and ghost notes, open hats: full groove
 //   0:32 Material 3     4 bars   stabs switch to a square "clav"
-//   0:40 montage        8 bars   alto and tenor answer the bass; bar 8: break + riser
-//   0:56 performance    8 bars   the drop: up a whole step, + a fonky bari sax riff
-//   1:12 make it yours  4 bars   home key, everything in, alto and tenor
+//   0:40 montage        8 bars   the tenor sax answers the bass; bar 8: break + riser
+//   0:56 performance    8 bars   the drop: up a whole step, the alto joins the tenor
+//   1:12 make it yours  4 bars   home key, everything in, the tenor on its own again
 //   1:20 outro          4 bars   bars 1-2 drums out (still here), bars 3-4 C, D, E (end card)
 
 setcpm(120 / 4)
@@ -66,19 +66,10 @@ const lead = note(`<
 >`).s("gm_alto_sax").release(.2)
   .gain(.7).room(.35)
 
-// horn-section double: a tenor sax an octave below the alto
-const leadHigh = lead.add(note(-12)).s("gm_tenor_sax").gain(.45)
-
-// The horn section: the alto line doubled by the tenor, in every sax section
-const horns = stack(lead, leadHigh)
-
-// bari sax, the performance only: a fonky riff that lives in the gaps of the bass
-// hook (it never lands on the same sixteenth), with a quick scoop into each note
-const bari = note(`<
-  [~ ~ e3 ~ ~ ~ g3 ~ ~ ~ [a3 b3] ~ ~ ~ d4 ~]
-  [~ ~ a2 ~ ~ ~ c#3 ~ [d3 e3] ~ g3 ~ ~ ~ [f#3 e3] ~]
->`).s("gm_baritone_sax").penv(1).pattack(.04).release(.05)
-  .gain(.75).room(.25)
+// The tenor plays the same line an octave below: it carries the montage and
+// "make it yours" on its own, and sits under the alto in the performance
+const tenor = lead.add(note(-12)).s("gm_tenor_sax").gain(.65)
+const tenorUnderAlto = stack(lead, tenor.gain(.45))
 
 // the drop: melodic parts up a whole step
 const up = (p) => p.add(note(2))
@@ -113,7 +104,7 @@ const liquidGlass = stack(bass, bassSub, stabs, keys, kick, hats)
 const search      = stack(bass, bassSub, stabs, keys, kick, clap, hats, openHh)
 const material    = stack(bass, bassSub, clav, keys, kick, clap, hats, openHh, shaker)
 const montage     = stack(
-  bass, bassSub, stabs, keys, horns, hats,
+  bass, bassSub, stabs, keys, tenor, hats,
   kick.mask("<1 1 1 1 1 1 1 0>"),
   clap.mask("<1 1 1 1 1 1 1 0>"),
   openHh.mask("<1 1 1 1 1 1 1 0>"),
@@ -122,10 +113,10 @@ const montage     = stack(
 )
 const drop        = stack(
   crash.mask("<1 0 0 0 0 0 0 0>"),
-  up(stack(bass, bassSub, stabs, keys, horns, bari)),
+  up(stack(bass, bassSub, stabs, keys, tenorUnderAlto)),
   kick, clap, hats, openHh, shaker
 )
-const makeItYours = stack(bass, bassSub, stabs, clav, keys, horns, kick, clap, hats, openHh, shaker)
+const makeItYours = stack(bass, bassSub, stabs, clav, keys, tenor, kick, clap, hats, openHh, shaker)
 const stillHere   = stack(bass, bassSub, keys)
 const endHits     = s("<[[cr, bd] [cr, bd]] [cr, bd]>").bank("RolandTR909").gain(.9).room(.8)
 const endCard     = stack(endHits, cadence, cadenceBass, kick.mask("<1 0>"), clap.mask("<1 0>"))
