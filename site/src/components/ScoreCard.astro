@@ -2,6 +2,7 @@
 import { mdiPlayCircle } from '@mdi/js'
 import Icon from './Icon.astro'
 import { formatTime, type Project, type Score } from '@/lib/scores'
+import { scoreIcons } from '@/config'
 
 interface Props {
 	project: Project
@@ -12,7 +13,7 @@ const { project, score } = Astro.props
 ---
 
 <a class='card' href={`/${project.slug}/${score.slug}`}>
-	<Icon path={mdiPlayCircle} />
+	<Icon path={scoreIcons[score.slug] ?? mdiPlayCircle} />
 	<span class='text'>
 		<strong>{score.title}</strong>
 		{score.summary && <small>{score.summary}</small>}
