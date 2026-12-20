@@ -3,7 +3,7 @@
 //
 // Original sketch. Hard-hitting synth funk / electro-funk: everything hangs off a
 // syncopated, slap-style two-bar synth bass hook in E dorian (octave pops, grit),
-// with punchy synth brass, clav stabs, an electric piano, a filter-swept vowel lead
+// with punchy synth brass, clav stabs, an electric piano, an alto sax lead
 // and a tight four-on-the-floor funk kit with ghost-note snares.
 //
 // Harmony: Em9 to A9 vamp (i to IV in dorian). The drop moves up a whole
@@ -16,8 +16,8 @@
 //   0:16 Liquid Glass   4 bars   + electric piano and hats
 //   0:24 native Search  4 bars   + clap, snare and ghost notes, open hats: full groove
 //   0:32 Material 3     4 bars   stabs switch to a square "clav"
-//   0:40 montage        8 bars   the vowel lead answers the bass; bar 8: break + riser
-//   0:56 performance    8 bars   the drop: up a whole step, lead doubled
+//   0:40 montage        8 bars   the sax lead answers the bass; bar 8: break + riser
+//   0:56 performance    8 bars   the drop: up a whole step, tenor sax doubles the lead
 //   1:12 make it yours  4 bars   home key, everything in
 //   1:20 outro          4 bars   bars 1-2 drums out (still here), bars 3-4 C, D, E (end card)
 
@@ -62,11 +62,11 @@ const keys = chord(prog).voicing()
 const lead = note(`<
   [~ ~ b4 d5 e5@2 ~ g5 ~ e5 ~ d5 e5@4]
   [~ ~ c#5 d5 e5@2 ~ a5 ~ g5 ~ e5 d5@4]
->`).s("sawtooth").vowel("<a o>").lpf(sine.range(900, 4500).slow(4))
-  .attack(.01).decay(.2).sustain(.5)
-  .gain(.4).delay(.25).delaytime(.375).room(.4)
+>`).s("gm_alto_sax").release(.15)
+  .gain(.7).delay(.15).delaytime(.375).room(.35)
 
-const leadHigh = lead.add(note(12)).gain(.25)
+// horn-section double: a tenor sax an octave below the alto
+const leadHigh = lead.add(note(-12)).s("gm_tenor_sax").gain(.45)
 
 // the drop: melodic parts up a whole step
 const up = (p) => p.add(note(2))
