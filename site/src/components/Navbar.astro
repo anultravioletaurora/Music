@@ -1,11 +1,11 @@
 ---
-import { BLOG_URL, navLinks, socialLinks } from '@/config'
+import { BLOG_URL, musicLink, navLinks, socialLinks } from '@/config'
 import Icon from './Icon.astro'
 
-// GitHub and LinkedIn stay one tap away in the header, like on the blog; the rest live in the footer
-const quickLinks = socialLinks.filter((link) =>
-	['GitHub', 'LinkedIn'].includes(link.label),
-)
+// GitHub and LinkedIn stay one tap away in the header, with Music between them, like on the blog
+const socialLink = (label: string) =>
+	socialLinks.find((link) => link.label === label)!
+const quickLinks = [socialLink('GitHub'), musicLink, socialLink('LinkedIn')]
 
 const isCurrent = (href: string) =>
 	href === '/' || href.startsWith('/') ? Astro.url.pathname.startsWith(href) : false

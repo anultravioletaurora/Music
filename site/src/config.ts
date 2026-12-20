@@ -1,4 +1,10 @@
-import { mdiButterflyOutline, mdiGithub, mdiLinkedin, mdiMastodon } from '@mdi/js'
+import {
+	mdiButterflyOutline,
+	mdiGithub,
+	mdiLinkedin,
+	mdiMastodon,
+	mdiMusic,
+} from '@mdi/js'
 
 export const SITE_NAME = 'Violet Caulfield'
 export const SITE_TITLE = `Music - ${SITE_NAME}`
@@ -15,7 +21,7 @@ export interface Link {
 // Music sits alongside the blog's own pages, which link back to violetcaulfield.com
 export const navLinks: Link[] = [
 	{ label: 'Blog', href: `${BLOG_URL}/blog` },
-	{ label: 'Projects', href: `${BLOG_URL}/projects` },
+	{ label: 'Contact', href: `${BLOG_URL}/contact` },
 	{ label: 'Music', href: '/' },
 ]
 
@@ -41,3 +47,6 @@ export const socialLinks: Link[] = [
 		href: 'https://mastodon.social/@violexene',
 	},
 ]
+
+// Same icon the blog's header uses to link here, between GitHub and LinkedIn
+export const musicLink: Link = { label: 'Music', icon: mdiMusic, href: '/' }
