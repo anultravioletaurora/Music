@@ -2,25 +2,25 @@
 // Paste into https://strudel.cc and press Ctrl+Enter (Cmd+Enter on Mac).
 //
 // Original sketch. Late 90s / early 00s europop: a four-on-the-floor kick, a pumping
-// offbeat octave bass, supersaw chord stabs, syncopated piano and a bright vibraphone
-// lead. Everything hangs off one simple arpeggio that keeps the same shape on every
-// chord, so it sticks after a single listen.
+// offbeat octave bass, supersaw chord stabs and big 909 claps. Everything hangs off
+// a bright, syncopated rave piano: one simple pushed rhythm on every chord, so it
+// sticks after a single listen.
 //
 // Harmony: a four-chord loop in F minor, one chord a bar: Fm9, Cm7, Db^7, Eb6
 // (i, v, VI, VII). "Make it yours" is the big key change, up a whole step to G minor,
-// and the end card settles gently into the major there: Eb, F, G.
+// and the end card walks home to G minor there: Eb, F, Gm.
 //
 // 120 BPM, 4/4. One cycle = one bar = 2 s, the same grid as Nitrofonk, so every
 // section lands on the trailer's cuts. 44 bars = 1:28.
-//   0:00 cold open      4 bars   the arpeggio alone, filtered, opening up
+//   0:00 cold open      4 bars   the rave piano alone, filtered, opening up
 //   0:08 reveal         4 bars   crash on "Jellify 2.0", the kick and the pumping bass
-//   0:16 Liquid Glass   4 bars   + supersaw pad and hats under the vibraphone
-//   0:24 native Search  4 bars   + clap, open hats and syncopated piano: the arpeggio rests
-//   0:32 Material 3     4 bars   the piano switches to supersaw stabs, the arpeggio returns
+//   0:16 Liquid Glass   4 bars   + supersaw pad and hats under the piano
+//   0:24 native Search  4 bars   + claps and open hats; the piano rests under supersaw stabs
+//   0:32 Material 3     4 bars   the piano returns over the stabs
 //   0:40 montage        8 bars   everything together; bar 8: break + riser
-//   0:56 performance    8 bars   the drop: the vibraphone doubled an octave up, stabs and piano
+//   0:56 performance    8 bars   the drop: the piano doubled an octave up, stabs and claps
 //   1:12 make it yours  4 bars   the key change: up a whole step, everything in
-//   1:20 outro          4 bars   no drums: bars 1-2 the vibraphone softens, bars 3-4 soft Eb, F, G (end card)
+//   1:20 outro          4 bars   no drums: bars 1-2 the piano softens, bars 3-4 soft Eb, F, Gm (end card)
 
 setcpm(120 / 4)
 
@@ -29,21 +29,6 @@ const prog = "<Fm9 Cm7 Db^7 Eb6>"
 
 // the key change: melodic parts up a whole step
 const up = (p) => p.add(note(2))
-
-// ---- the arpeggio -------------------------------------------------------------
-// Eight notes a bar, the same shape on every chord: up, back, a leap, and home
-const arpLine = n("0 2 4 2 6 4 2 4").chord(prog).voicing()
-
-// A vibraphone carries it, with a quiet square pluck underneath for definition
-const vibes = arpLine.s("gm_vibraphone").gain(.6)
-  .delay(.2).delaytime(.375).delayfeedback(.25).room(.35)
-
-const pluck = arpLine.s("square").lpf(2600).attack(.002).decay(.12).sustain(0)
-  .gain(.1)
-
-const vibesHigh = arpLine.add(note(12)).s("gm_vibraphone").gain(.3).room(.5)
-
-const arp = stack(vibes, pluck)
 
 // ---- bass: offbeat octaves, the pump under every bar ------------------------------
 const bassLine = note(`<
@@ -67,9 +52,19 @@ const stabs = chord(prog).voicing().struct("[~ x]*4")
   .s("supersaw").attack(.004).decay(.14).sustain(0).lpf(4200)
   .gain(.26).room(.3)
 
-// Pushed off the beat: hits on 1, the "a" of 1, the "and" of 2, then anticipating 3 and 4
-const piano = chord(prog).voicing().struct("x ~ ~ x ~ ~ x ~ ~ ~ x ~ ~ x ~ ~")
-  .s("piano").clip(2).gain(.5).room(.3)
+// ---- the rave piano -------------------------------------------------------------
+// Pushed off the beat: hits on 1, the "a" of 1, the "and" of 2, then anticipating
+// 3 and 4. Bright and short, with the top doubled an octave up like an old
+// house-piano patch, and a dotted-eighth echo
+const pianoRhythm = "x ~ ~ x ~ ~ x ~ ~ ~ x ~ ~ x ~ ~"
+const piano = stack(
+  chord(prog).voicing().struct(pianoRhythm).s("piano").clip(2).gain(.55),
+  chord(prog).voicing().add(note(12)).struct(pianoRhythm).s("piano").clip(1.5).gain(.25)
+).hpf(180).delay(.18).delaytime(.375).delayfeedback(.25).room(.3)
+
+// in the drop, another layer an octave higher still
+const pianoHigh = chord(prog).voicing().add(note(24)).struct(pianoRhythm)
+  .s("piano").clip(1).gain(.18).room(.4)
 
 // ---- drums ---------------------------------------------------------------------
 const kick   = s("bd*4").bank("RolandTR909").gain(.95)
@@ -80,30 +75,30 @@ const roll   = s("cp*16").bank("RolandTR909").gain(saw.range(.15, .8))
 const crash  = s("<[cr, bd] ~ ~ ~>").bank("RolandTR909").gain(.9).room(.8)
 const riser  = s("white").lpf(saw.range(300, 12000)).gain(saw.range(0, .35))
 
-// ---- end card: Eb, F, G (in the new key), soft and unhurried ----------------------------
-const endChords = "<[Eb^7 F6] G^9>"
+// ---- end card: Eb, F, home to Gm (in the new key), soft and unhurried --------------
+const endChords = "<[Eb^7 F6] Gm9>"
 const cadence = stack(
   chord(endChords).voicing().s("supersaw").attack(.4).release(4).lpf(1600)
     .gain(.22).room(.9),
-  chord(endChords).voicing().s("piano").gain(.32).room(.8)
+  chord(endChords).voicing().s("piano").gain(.35).room(.8)
 )
 const cadenceBass = note("<[eb2 f2] g1>").s("sine").attack(.1).release(2).gain(.35)
-// The last chord rolls up gently on the vibraphone
-const endRoll = n("<~ [0 1 2 3 4 ~ ~ ~]>").chord(endChords).voicing()
-  .s("gm_vibraphone").gain(.35).room(.8)
+// The last chord rolls up gently on the piano
+const endRoll = n("<~ [0 1 2 3 4 ~ ~ ~]>").chord(endChords).voicing().add(note(12))
+  .s("piano").gain(.3).room(.8)
 
 // ---- sections --------------------------------------------------------------
 const coldOpen    = stack(
-  vibes.lpf(saw.range(500, 3200).slow(4)),
+  piano.lpf(saw.range(500, 4000).slow(4)),
   pad.gain(.1),
   riser.mask("<0 0 0 1>")
 )
-const reveal      = stack(crash, kick, bass, arp)
-const liquidGlass = stack(kick, bass, pad, arp, hats)
-const search      = stack(kick, clap, hats, openHh, bass, pad, piano)
-const material    = stack(kick, clap, hats, openHh, bass, pad, stabs, arp)
+const reveal      = stack(crash, kick, bass, piano)
+const liquidGlass = stack(kick, bass, pad, piano, hats)
+const search      = stack(kick, clap, hats, openHh, bass, pad, stabs)
+const material    = stack(kick, clap, hats, openHh, bass, pad, stabs, piano)
 const montage     = stack(
-  bass, pad, stabs, piano, arp, hats,
+  bass, pad, stabs, piano, hats,
   kick.mask("<1 1 1 1 1 1 1 0>"),
   clap.mask("<1 1 1 1 1 1 1 0>"),
   openHh.mask("<1 1 1 1 1 1 1 0>"),
@@ -113,15 +108,15 @@ const montage     = stack(
 const drop        = stack(
   crash.mask("<1 0 0 0 0 0 0 0>"),
   kick, clap, hats, openHh,
-  bass, pad, stabs, piano, arp, vibesHigh
+  bass, pad, stabs, piano, pianoHigh
 )
 const makeItYours = stack(
   crash.mask("<1 0 0 0>"),
   kick, clap, hats, openHh,
-  up(stack(bass, pad, stabs, piano, arp, vibesHigh))
+  up(stack(bass, pad, stabs, piano, pianoHigh))
 )
-// The vibraphone softens and the filter closes as the drums fall away
-const stillHere   = up(stack(vibes.gain(.4).lpf(saw.range(3000, 900).slow(2)), pad.gain(.12)))
+// The piano softens and the filter closes as the drums fall away
+const stillHere   = up(stack(piano.velocity(.7).lpf(saw.range(3000, 900).slow(2)), pad.gain(.12)))
 const endCard     = stack(cadence, cadenceBass, endRoll)
 
 arrange(
