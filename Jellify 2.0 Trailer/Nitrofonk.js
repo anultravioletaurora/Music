@@ -18,7 +18,7 @@
 //   0:24 native Search  4 bars   + clap, snare and ghost notes, open hats: full groove
 //   0:32 Material 3     4 bars   stabs switch to a square "clav"
 //   0:40 montage        8 bars   the tenor sax answers the bass; bar 8: break + riser
-//   0:56 performance    8 bars   the drop: up a whole step, alto + tenor call, bari + tenor answer
+//   0:56 performance    8 bars   the drop: up a whole step, a call and response each bar: alto + tenor, then bari + tenor
 //   1:12 make it yours  4 bars   home key, everything in, the tenor on its own again
 //   1:20 outro          4 bars   bars 1-2 drums out (still here), bars 3-4 C, D, E (end card)
 
@@ -28,22 +28,22 @@ setcpm(120 / 4)
 const prog = "<Em9 A9>"
 
 // ---- the bass line (two bars) --------------------------------------------------
-// An octave lower than it was, with six held notes a bar instead of quick octave
-// pops: it still syncopates, but rolls instead of poking
+// Six held notes a bar instead of quick octave pops: it still syncopates, but rolls
+// instead of poking
 const hook = note(`<
-  [e1@3 ~ e1@2 g1@2 a1@3 ~ b1@2 d2@2]
-  [a1@3 ~ a1@2 c#2@2 d2@3 ~ e2@2 g1@2]
+  [e2@3 ~ e2@2 g2@2 a2@3 ~ b2@2 d3@2]
+  [a2@3 ~ a2@2 c#3@2 d3@3 ~ e3@2 g2@2]
 >`)
 
 // A soft attack, a dark filter and only a touch of grit
 const bass = hook
-  .s("sawtooth").lpf(650).attack(.012).decay(.2).sustain(.75).release(.12)
+  .s("sawtooth").lpf(850).attack(.012).decay(.2).sustain(.75).release(.12)
   .shape(.12).gain(.6)
 
-// The sub doubles the same notes: an octave below would be too low to hear
-const bassSub = hook.s("sine").attack(.01).sustain(.9).release(.12).gain(.4)
+// The sub sits an octave below for weight
+const bassSub = hook.add(note(-12)).s("sine").attack(.01).sustain(.9).release(.12).gain(.4)
 
-const bassIntro = bass.lpf(saw.range(200, 650).slow(4))
+const bassIntro = bass.lpf(saw.range(250, 850).slow(4))
 
 // ---- keys ---------------------------------------------------------------------
 // synth brass: short, punchy, on the off-16ths
@@ -64,33 +64,44 @@ const keys = chord(prog).voicing()
   .struct("x ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~")
   .s("gm_epiano1").gain(.45).room(.5)
 
+// ---- saxes ----------------------------------------------------------------------
+// To get away from the "MIDI horn" sound, every sax is two sample sets played
+// together: the warmer GeneralUser set, plus the JCLive set a hair sharp and a few
+// milliseconds late, like a second player. Each note scoops up into pitch, has a slow
+// vibrato and slightly uneven dynamics, and the brittle top end is filtered off
+// (sax names go in single quotes: Strudel reads double-quoted strings as patterns)
+const saxFonts = { gm_alto_sax: 3, gm_tenor_sax: 3, gm_baritone_sax: 4 }
+const sax = (line, name, level) => stack(
+  line.s(name).n(saxFonts[name]).velocity(perlin.range(.8, 1)),
+  line.s(name).n(0).add(note(.12)).late(.006).velocity(.45)
+).gain(level).penv(.5).pattack(.04).vib(5.5).vibmod(.12)
+  .release(.2).lpf(3800).room(.35)
+
 // three notes a bar, held, starting on beat 2 so the bass hook has the downbeat
-const lead = note(`<
+const leadLine = note(`<
   [~ ~ ~ ~ b4 d5 e5@6 ~ ~ ~ ~]
   [~ ~ ~ ~ a5@2 g5@2 e5@6 ~ ~]
->`).s("gm_alto_sax").release(.2)
-  .gain(.7).room(.35)
-
-// The tenor plays the same line an octave below: it carries the montage and
-// "make it yours" on its own, and sits under the alto in the performance
-const tenor = lead.add(note(-12)).s("gm_tenor_sax").gain(.65)
-const tenorUnderAlto = stack(lead, tenor.gain(.45))
-
-// The performance is a call and response, two bars each: the alto and tenor call
-// (the line above), then the bari answers low with the tenor an octave over it.
-// The answer pushes in just before beat 2 and walks up, then back home to E. It sits
-// low (bari around E2-B2, tenor an octave over it) but above the bass line's E1
-const response = note(`<
-  [~ ~ ~ e2 ~ g2 ~ a2 b2@4 ~ ~ ~ ~]
-  [~ ~ ~ g2 ~ e2 ~ d2 e2@4 ~ ~ ~ ~]
 >`)
-const bariTenor = stack(
-  response.s("gm_baritone_sax").penv(.7).pattack(.05).release(.15).gain(.7).room(.3),
-  response.add(note(12)).s("gm_tenor_sax").release(.15).gain(.45).room(.3)
-)
+
+// The tenor plays it on its own in the montage and "make it yours"
+const tenor = sax(leadLine.add(note(-12)), 'gm_tenor_sax', .65)
+
+// The performance is a call and response inside every bar. Beats 1-2: the alto
+// calls with the tenor an octave under it. Beats 3-4: the bari answers low with the
+// tenor an octave over it, pushing in on the "a" of 2, walking up, then home to E
+const callLine = note(`<
+  [b4 d5 ~ e5@3 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]
+  [d5 e5 ~ a5@2 g5 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]
+>`)
+const response = note(`<
+  [~ ~ ~ ~ ~ ~ ~ e2 ~ g2 ~ a2 b2@4]
+  [~ ~ ~ ~ ~ ~ ~ g2 ~ e2 ~ d2 e2@4]
+>`)
 const callAndResponse = stack(
-  tenorUnderAlto.mask("<1 1 0 0>"),
-  bariTenor.mask("<0 0 1 1>")
+  sax(callLine, 'gm_alto_sax', .7),
+  sax(callLine.add(note(-12)), 'gm_tenor_sax', .4),
+  sax(response, 'gm_baritone_sax', .75).penv(.7).pattack(.05),
+  sax(response.add(note(12)), 'gm_tenor_sax', .45)
 )
 
 // the drop: melodic parts up a whole step
