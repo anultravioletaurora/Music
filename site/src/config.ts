@@ -1,9 +1,12 @@
 import {
 	mdiButterflyOutline,
 	mdiGithub,
+	mdiGuitarAcoustic,
+	mdiGuitarElectric,
 	mdiLinkedin,
 	mdiMastodon,
 	mdiMusic,
+	mdiPeace,
 	mdiPiano,
 } from '@mdi/js'
 
@@ -65,4 +68,7 @@ const mdiStyleDrum =
 export const scoreIcons: Record<string, string> = {
 	nitrofonk: mdiPiano,
 	nitricity: mdiStyleDrum,
+	'totaled-blues': mdiGuitarElectric,
+	nitrograss: mdiGuitarAcoustic,
+	nitrous: mdiPeace,
 }
