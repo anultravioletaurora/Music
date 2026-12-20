@@ -65,16 +65,15 @@ const keys = chord(prog).voicing()
   .s("gm_epiano1").gain(.45).room(.5)
 
 // ---- saxes ----------------------------------------------------------------------
-// To get away from the "MIDI horn" sound, every sax is two sample sets played
-// together: the warmer GeneralUser set, plus the JCLive set a hair sharp and a few
-// milliseconds late, like a second player. Each note scoops up into pitch, has a slow
-// vibrato and slightly uneven dynamics, and the brittle top end is filtered off
+// The alto and tenor play their plain samples. The bari layers two sample sets
+// (the warmer GeneralUser set plus the JCLive set a hair sharp and a few
+// milliseconds late) with a scoop, a slow vibrato and uneven dynamics.
 // (sax names go in single quotes: Strudel reads double-quoted strings as patterns)
-const saxFonts = { gm_alto_sax: 3, gm_tenor_sax: 3, gm_baritone_sax: 4 }
-const sax = (line, name, level) => stack(
-  line.s(name).n(saxFonts[name]).velocity(perlin.range(.8, 1)),
-  line.s(name).n(0).add(note(.12)).late(.006).velocity(.45)
-).gain(level).penv(.5).pattack(.04).vib(5.5).vibmod(.12)
+const sax = (line, name, level) => line.s(name).release(.2).gain(level).room(.35)
+const bari = (line, level) => stack(
+  line.s('gm_baritone_sax').n(4).velocity(perlin.range(.8, 1)),
+  line.s('gm_baritone_sax').n(0).add(note(.12)).late(.006).velocity(.45)
+).gain(level).penv(.7).pattack(.05).vib(5.5).vibmod(.12)
   .release(.2).lpf(3800).room(.35)
 
 // three notes a bar, held, starting on beat 2 so the bass hook has the downbeat
@@ -100,7 +99,7 @@ const response = note(`<
 const callAndResponse = stack(
   sax(callLine, 'gm_alto_sax', .7),
   sax(callLine.add(note(-12)), 'gm_tenor_sax', .4),
-  sax(response, 'gm_baritone_sax', .75).penv(.7).pattack(.05),
+  bari(response, .75),
   sax(response.add(note(12)), 'gm_tenor_sax', .45)
 )
 
