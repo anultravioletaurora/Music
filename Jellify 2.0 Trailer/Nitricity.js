@@ -3,10 +3,11 @@
 //
 // Original sketch. Jungle drum & bass in the spirit of 90s racing-game soundtracks: a
 // chopped, rolling breakbeat, a detuned Reese bass over a deep sub, rave stabs,
-// shimmering arps, liquid pads and a soaring saw lead with a touch of vibrato.
+// shimmering arps, liquid pads and a bell hook: glockenspiel over an FM bell.
 //
-// Harmony: F minor, Fm9 to Db^7 and Eb6. The drop opens up to a four-bar run
-// (Fm9, Db^9, Ab^7, Eb6 into C7). The end card lifts into the major: Db, Eb, F.
+// Harmony: a four-chord loop in F minor, one chord a bar: Fm9, Cm7, Db^7, Eb6
+// (i, v, VI, VII). The drop voices it richer (Cm9, Db^9). The end card lifts into
+// the major: Db, Eb, F.
 //
 // 180 BPM, 4/4. One cycle = one bar = 1.33 s, so every 8 seconds of the trailer is
 // exactly 6 bars and each section lands on the same second as in Nitrofonk.
@@ -16,28 +17,31 @@
 //   0:16 Liquid Glass   6 bars   + liquid pads and the shimmer arp
 //   0:24 native Search  6 bars   + ride and hats: full roller
 //   0:32 Material 3     6 bars   stabs switch to rave piano
-//   0:40 montage        12 bars  the saw lead takes off; bar 12: break out, snare roll + riser
-//   0:56 performance    12 bars  the drop: four-bar run, chopped break edits, lead doubled
-//   1:12 make it yours  6 bars   home progression, everything in
+//   0:40 montage        12 bars  the bell hook comes in; bar 12: break out, snare roll + riser
+//   0:56 performance    12 bars  the drop: richer chords, chopped break edits, bells up high
+//   1:12 make it yours  6 bars   everything in, the bell hook back home
 //   1:20 outro          6 bars   bars 1-3 drums out (still here), bars 4-6 Db, Eb, F (end card)
 
 setcpm(180 / 4)
 
 // ---- harmony -------------------------------------------------------------
-const prog = "<Fm9 [Db^7 Eb6]>"
-const dropProg = "<Fm9 Db^9 Ab^7 [Eb6 C7]>"
+const prog = "<Fm9 Cm7 Db^7 Eb6>"
+const dropProg = "<Fm9 Cm9 Db^9 Eb6>"
 
 // ---- bass: a Reese (two detuned saws) over a sine sub ----------------------------
 const bassLine = note(`<
   [f2@10 ~ f2 ab2@2 c3@2]
-  [db2@6 ~ db2 eb2@6 ~ eb2]
+  [c2@10 ~ c2 eb2@2 g2@2]
+  [db2@10 ~ db2 f2@2 ab2@2]
+  [eb2@10 ~ eb2 g2@2 bb2@2]
 >`)
 
+// The drop's bass jumps the octave on the offbeat, and the last bar leans into F on an E
 const dropLine = note(`<
-  [f2@10 ~ f2 ab2@2 c3@2]
-  [db2@12 ~ db2 c2@2]
-  [ab1@10 ~ ab1 c2@2 eb2@2]
-  [eb2@6 ~ eb2 c2@6 ~ c2]
+  [f2@6 ~ f3 ~ f2@4 ab2@2 c3]
+  [c2@6 ~ c3 ~ c2@4 eb2@2 g2]
+  [db2@6 ~ db3 ~ db2@4 f2@2 ab2]
+  [eb2@6 ~ eb3 ~ eb2@4 g2@2 e2]
 >`)
 
 const reese = (line) => stack(
@@ -91,24 +95,32 @@ const arp = (p) => n("0 2 1 3 2 4 3 5").chord(p).voicing()
   .s("triangle").decay(.12).sustain(0).lpf(5000)
   .pan(sine.range(.3, .7).fast(2)).gain(.22).delay(.3).delaytime(.25).room(.5)
 
-// ---- lead -------------------------------------------------------------------------
-const leadSound = (p) => p
-  .s("sawtooth").lpf(3200).vib(5).vibmod(.08)
-  .attack(.02).release(.2).gain(.32).delay(.25).delaytime(.25).room(.5)
+// ---- bells ------------------------------------------------------------------------
+// Glockenspiel for the sparkle, over an FM sine bell an octave down for body
+const bells = (line, level = 1) => stack(
+  line.s("gm_glockenspiel").gain(.55 * level),
+  line.add(note(-12)).s("sine").fmh(3.5).fmi(1.5)
+    .attack(.002).decay(.6).sustain(0).gain(.22 * level)
+).delay(.3).delaytime(.25).delayfeedback(.35).room(.6)
 
-const lead = leadSound(note(`<
-  [c6@3 ab5@3 f5@2 g5@4 ab5@2 g5@2]
-  [f5@3 ab5@3 c6@2 bb5@3 g5@3 eb5@2]
+// The hook: an original arpeggio on a bouncy 3+3+2 rhythm, about six notes a bar
+// so the bells have room to ring, climbing through the four chords
+const hook = bells(note(`<
+  [f5 ~ ~ ab5 ~ ~ c6 ~ eb6 ~ ~ c6 ~ ~ ab5 ~]
+  [g5 ~ ~ bb5 ~ ~ eb6 ~ d6 ~ ~ bb5 ~ ~ g5 ~]
+  [ab5 ~ ~ c6 ~ ~ f6 ~ eb6 ~ ~ c6 ~ ~ ab5 ~]
+  [bb5 ~ ~ eb6 ~ ~ g6 ~ f6 ~ ~ eb6 ~ ~ c6 ~]
 >`))
 
-const dropLead = leadSound(note(`<
-  [c6@3 ab5@3 f5@2 g5@4 ab5@2 g5@2]
-  [f5@3 eb5@3 db5@2 f5@8]
-  [c6@3 eb6@3 c6@2 g5@4 ab5@4]
-  [bb5@3 g5@3 eb5@2 e5@6 g5@2]
->`))
-
-const dropLeadHigh = dropLead.add(note(12)).s("square").gain(.14)
+// The drop takes the same rhythm up an octave, with a softer bell layer underneath
+const dropHookLine = note(`<
+  [c6 ~ ~ eb6 ~ ~ f6 ~ ab6 ~ ~ g6 ~ ~ f6 ~]
+  [eb6 ~ ~ g6 ~ ~ bb6 ~ g6 ~ ~ eb6 ~ ~ d6 ~]
+  [f6 ~ ~ ab6 ~ ~ c7 ~ ab6 ~ ~ f6 ~ ~ eb6 ~]
+  [g6 ~ ~ f6 ~ ~ eb6 ~ c6 ~ ~ bb5 ~ ~ g5 ~]
+>`)
+const dropHook = bells(dropHookLine)
+const dropHookLow = bells(dropHookLine.add(note(-12)), .5)
 
 // ---- end card: Db, Eb, F -------------------------------------------------------------
 const cadence = chord("<Db^9 Eb6 F^9>").voicing()
@@ -131,7 +143,7 @@ const search      = stack(bed, brk, kick, snare, hats, ride, stabs(prog), pad(pr
 const material    = stack(bed, brk, kick, snare, hats, ride, pianoStabs(prog), pad(prog), arp(prog))
 const montageCut  = "<1 1 1 1 1 1 1 1 1 1 1 0>"
 const montage     = stack(
-  bed, pad(prog), arp(prog), lead,
+  bed, pad(prog), arp(prog), hook,
   brk.mask(montageCut),
   kick.mask(montageCut),
   snare.mask(montageCut),
@@ -144,9 +156,9 @@ const drop        = stack(
   reese(dropLine), sub(dropLine),
   brkEdit, kick, snare, hats, ride,
   stabs(dropProg), pad(dropProg), arp(dropProg),
-  dropLead, dropLeadHigh
+  dropHook, dropHookLow
 )
-const makeItYours = stack(bed, brk, kick, snare, hats, ride, stabs(prog), pianoStabs(prog), pad(prog), arp(prog), lead)
+const makeItYours = stack(bed, brk, kick, snare, hats, ride, stabs(prog), pianoStabs(prog), pad(prog), arp(prog), hook)
 const stillHere   = stack(sub(bassLine), pad(prog), arp(prog))
 const endCard     = stack(endHits, cadence, cadenceBass)
 
