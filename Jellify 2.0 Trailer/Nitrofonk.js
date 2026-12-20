@@ -2,8 +2,9 @@
 // Paste into https://strudel.cc and press Ctrl+Enter (Cmd+Enter on Mac).
 //
 // Original sketch. Hard-hitting synth funk / electro-funk: everything hangs off a
-// syncopated, slap-style two-bar synth bass hook in E dorian (octave pops, grit),
-// with punchy synth brass, clav stabs, an electric piano, a tenor sax joined by an alto in the drop
+// low, rolling two-bar synth bass line in E dorian (long, connected notes under a
+// warm filter), with punchy synth brass, clav stabs, an electric piano, a tenor sax
+// joined by an alto in the drop
 // and a tight four-on-the-floor funk kit with ghost-note snares.
 //
 // Harmony: Em9 to A9 vamp (i to IV in dorian). The drop moves up a whole
@@ -17,7 +18,7 @@
 //   0:24 native Search  4 bars   + clap, snare and ghost notes, open hats: full groove
 //   0:32 Material 3     4 bars   stabs switch to a square "clav"
 //   0:40 montage        8 bars   the tenor sax answers the bass; bar 8: break + riser
-//   0:56 performance    8 bars   the drop: up a whole step, the alto joins the tenor
+//   0:56 performance    8 bars   the drop: up a whole step, alto + tenor call, bari + tenor answer
 //   1:12 make it yours  4 bars   home key, everything in, the tenor on its own again
 //   1:20 outro          4 bars   bars 1-2 drums out (still here), bars 3-4 C, D, E (end card)
 
@@ -26,19 +27,23 @@ setcpm(120 / 4)
 // ---- harmony -------------------------------------------------------------
 const prog = "<Em9 A9>"
 
-// ---- the bass hook (two bars) --------------------------------------------------
+// ---- the bass line (two bars) --------------------------------------------------
+// An octave lower than it was, with six held notes a bar instead of quick octave
+// pops: it still syncopates, but rolls instead of poking
 const hook = note(`<
-  [e2 ~ ~ e2 ~ e3 ~ d3 ~ b2 ~ ~ g2 a2 ~ b2]
-  [a2 ~ ~ a2 ~ a3 ~ g3 ~ e3 ~ c#3 ~ d3 ~ e3]
+  [e1@3 ~ e1@2 g1@2 a1@3 ~ b1@2 d2@2]
+  [a1@3 ~ a1@2 c#2@2 d2@3 ~ e2@2 g1@2]
 >`)
 
+// A soft attack, a dark filter and only a touch of grit
 const bass = hook
-  .s("sawtooth").lpf(1600).decay(.09).sustain(.3).release(.05)
-  .shape(.35).gain(.55)
+  .s("sawtooth").lpf(650).attack(.012).decay(.2).sustain(.75).release(.12)
+  .shape(.12).gain(.6)
 
-const bassSub = hook.add(note(-12)).s("sine").sustain(.6).gain(.35)
+// The sub doubles the same notes: an octave below would be too low to hear
+const bassSub = hook.s("sine").attack(.01).sustain(.9).release(.12).gain(.4)
 
-const bassIntro = bass.lpf(saw.range(300, 1600).slow(4))
+const bassIntro = bass.lpf(saw.range(200, 650).slow(4))
 
 // ---- keys ---------------------------------------------------------------------
 // synth brass: short, punchy, on the off-16ths
@@ -70,6 +75,23 @@ const lead = note(`<
 // "make it yours" on its own, and sits under the alto in the performance
 const tenor = lead.add(note(-12)).s("gm_tenor_sax").gain(.65)
 const tenorUnderAlto = stack(lead, tenor.gain(.45))
+
+// The performance is a call and response, two bars each: the alto and tenor call
+// (the line above), then the bari answers low with the tenor an octave over it.
+// The answer pushes in just before beat 2 and walks up, then back home to E. It sits
+// low (bari around E2-B2, tenor an octave over it) but above the bass line's E1
+const response = note(`<
+  [~ ~ ~ e2 ~ g2 ~ a2 b2@4 ~ ~ ~ ~]
+  [~ ~ ~ g2 ~ e2 ~ d2 e2@4 ~ ~ ~ ~]
+>`)
+const bariTenor = stack(
+  response.s("gm_baritone_sax").penv(.7).pattack(.05).release(.15).gain(.7).room(.3),
+  response.add(note(12)).s("gm_tenor_sax").release(.15).gain(.45).room(.3)
+)
+const callAndResponse = stack(
+  tenorUnderAlto.mask("<1 1 0 0>"),
+  bariTenor.mask("<0 0 1 1>")
+)
 
 // the drop: melodic parts up a whole step
 const up = (p) => p.add(note(2))
@@ -113,7 +135,7 @@ const montage     = stack(
 )
 const drop        = stack(
   crash.mask("<1 0 0 0 0 0 0 0>"),
-  up(stack(bass, bassSub, stabs, keys, tenorUnderAlto)),
+  up(stack(bass, bassSub, stabs, keys, callAndResponse)),
   kick, clap, hats, openHh, shaker
 )
 const makeItYours = stack(bass, bassSub, stabs, clav, keys, tenor, kick, clap, hats, openHh, shaker)
