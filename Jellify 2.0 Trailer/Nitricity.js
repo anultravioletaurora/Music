@@ -2,7 +2,7 @@
 // Paste into https://strudel.cc and press Ctrl+Enter (Cmd+Enter on Mac).
 //
 // Original sketch. Late 90s / early 00s europop: a four-on-the-floor kick, a pumping
-// offbeat octave bass, supersaw chord stabs, syncopated piano and a bright xylophone
+// offbeat octave bass, supersaw chord stabs, syncopated piano and a bright vibraphone
 // lead. Everything hangs off one simple arpeggio that keeps the same shape on every
 // chord, so it sticks after a single listen.
 //
@@ -14,13 +14,13 @@
 // section lands on the trailer's cuts. 44 bars = 1:28.
 //   0:00 cold open      4 bars   the arpeggio alone, filtered, opening up
 //   0:08 reveal         4 bars   crash on "Jellify 2.0", the kick and the pumping bass
-//   0:16 Liquid Glass   4 bars   + supersaw pad and hats under the xylophone
+//   0:16 Liquid Glass   4 bars   + supersaw pad and hats under the vibraphone
 //   0:24 native Search  4 bars   + clap, open hats and syncopated piano: the arpeggio rests
 //   0:32 Material 3     4 bars   the piano switches to supersaw stabs, the arpeggio returns
 //   0:40 montage        8 bars   everything together; bar 8: break + riser
-//   0:56 performance    8 bars   the drop: the xylophone doubled an octave up, stabs and piano
+//   0:56 performance    8 bars   the drop: the vibraphone doubled an octave up, stabs and piano
 //   1:12 make it yours  4 bars   the key change: up a whole step, everything in
-//   1:20 outro          4 bars   no drums: bars 1-2 the xylophone softens, bars 3-4 soft Eb, F, G (end card)
+//   1:20 outro          4 bars   no drums: bars 1-2 the vibraphone softens, bars 3-4 soft Eb, F, G (end card)
 
 setcpm(120 / 4)
 
@@ -34,16 +34,16 @@ const up = (p) => p.add(note(2))
 // Eight notes a bar, the same shape on every chord: up, back, a leap, and home
 const arpLine = n("0 2 4 2 6 4 2 4").chord(prog).voicing()
 
-// A xylophone carries it, with a quiet square pluck underneath for definition
-const xylo = arpLine.s("gm_xylophone").gain(.6)
+// A vibraphone carries it, with a quiet square pluck underneath for definition
+const vibes = arpLine.s("gm_vibraphone").gain(.6)
   .delay(.2).delaytime(.375).delayfeedback(.25).room(.35)
 
 const pluck = arpLine.s("square").lpf(2600).attack(.002).decay(.12).sustain(0)
   .gain(.1)
 
-const xyloHigh = arpLine.add(note(12)).s("gm_xylophone").gain(.3).room(.5)
+const vibesHigh = arpLine.add(note(12)).s("gm_vibraphone").gain(.3).room(.5)
 
-const arp = stack(xylo, pluck)
+const arp = stack(vibes, pluck)
 
 // ---- bass: offbeat octaves, the pump under every bar ------------------------------
 const bassLine = note(`<
@@ -88,13 +88,13 @@ const cadence = stack(
   chord(endChords).voicing().s("piano").gain(.32).room(.8)
 )
 const cadenceBass = note("<[eb2 f2] g1>").s("sine").attack(.1).release(2).gain(.35)
-// The last chord rolls up gently on the xylophone
+// The last chord rolls up gently on the vibraphone
 const endRoll = n("<~ [0 1 2 3 4 ~ ~ ~]>").chord(endChords).voicing()
-  .s("gm_xylophone").gain(.35).room(.8)
+  .s("gm_vibraphone").gain(.35).room(.8)
 
 // ---- sections --------------------------------------------------------------
 const coldOpen    = stack(
-  xylo.lpf(saw.range(500, 3200).slow(4)),
+  vibes.lpf(saw.range(500, 3200).slow(4)),
   pad.gain(.1),
   riser.mask("<0 0 0 1>")
 )
@@ -113,15 +113,15 @@ const montage     = stack(
 const drop        = stack(
   crash.mask("<1 0 0 0 0 0 0 0>"),
   kick, clap, hats, openHh,
-  bass, pad, stabs, piano, arp, xyloHigh
+  bass, pad, stabs, piano, arp, vibesHigh
 )
 const makeItYours = stack(
   crash.mask("<1 0 0 0>"),
   kick, clap, hats, openHh,
-  up(stack(bass, pad, stabs, piano, arp, xyloHigh))
+  up(stack(bass, pad, stabs, piano, arp, vibesHigh))
 )
-// The xylophone softens and the filter closes as the drums fall away
-const stillHere   = up(stack(xylo.gain(.4).lpf(saw.range(3000, 900).slow(2)), pad.gain(.12)))
+// The vibraphone softens and the filter closes as the drums fall away
+const stillHere   = up(stack(vibes.gain(.4).lpf(saw.range(3000, 900).slow(2)), pad.gain(.12)))
 const endCard     = stack(cadence, cadenceBass, endRoll)
 
 arrange(
