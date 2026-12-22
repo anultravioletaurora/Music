@@ -9,7 +9,7 @@ const projects = getProjects()
 <Layout>
 	<main>
 		<div class='content'>
-			<h1>Music</h1>
+			<h1><span class='highlight'>Music</span></h1>
 			<p class='lede'>
 				Scores and sketches, written in <a href='https://strudel.cc'>Strudel</a>.
 				Press play to hear them right here in your browser.
@@ -57,6 +57,7 @@ const projects = getProjects()
 
 	h1 {
 		margin-top: 1.5rem;
+		font-size: clamp(3rem, 9vw, 4.5rem);
 	}
 
 	.lede {
@@ -74,8 +75,8 @@ const projects = getProjects()
 
 	h2 {
 		margin: 0 0 1rem;
-		font-size: 1.5rem;
-		font-weight: 800;
+		font-size: 1.75rem;
+		font-weight: 900;
 		letter-spacing: -0.01em;
 	}
 
