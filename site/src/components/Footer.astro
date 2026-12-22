@@ -29,8 +29,8 @@ import Icon from './Icon.astro'
 
 <style>
 	footer {
-		border-top: 1px solid
-			color-mix(in srgb, var(--border-color) 40%, transparent);
+		border-top: var(--border);
+		background-color: var(--tint);
 	}
 
 	.inner {
@@ -47,7 +47,7 @@ import Icon from './Icon.astro'
 	p {
 		margin: 0;
 		font-size: 0.875rem;
-		color: var(--neutral);
+		color: var(--color);
 	}
 
 	p a {
@@ -56,7 +56,7 @@ import Icon from './Icon.astro'
 
 	p a:hover,
 	p a:focus-visible {
-		color: var(--accent);
+		color: var(--primary);
 	}
 
 	ul {
@@ -72,12 +72,17 @@ import Icon from './Icon.astro'
 		display: inline-flex;
 		padding: 0.5rem;
 		border-radius: 7px;
-		color: var(--neutral);
+		color: var(--color);
 	}
 
 	.icon-link:hover,
 	.icon-link:focus-visible {
-		color: var(--accent);
-		background-color: var(--background-50);
+		color: var(--on-pop);
+		background-color: var(--pop);
+		box-shadow: 3px 3px 0 var(--ink);
+	}
+
+	.icon-link:active {
+		box-shadow: 0 0 0 var(--ink);
 	}
 </style>
