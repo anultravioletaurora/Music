@@ -2,9 +2,9 @@
 // Paste into https://strudel.cc and press Ctrl+Enter (Cmd+Enter on Mac).
 //
 // Original sketch. Hard-hitting synth funk / electro-funk: everything hangs off a
-// low, rolling two-bar synth bass line in E dorian (long, connected notes under a
-// warm filter), with punchy synth brass, clav stabs, an electric piano, a tenor sax
-// joined by an alto in the drop
+// low, syncopated two-bar synth bass line in E dorian (short sixteenth-note pushes with
+// rests between them, playing off the kick), with punchy synth brass, clav stabs, an
+// electric piano, a tenor sax joined by an alto in the drop
 // and a tight four-on-the-floor funk kit with ghost-note snares.
 //
 // Harmony: Em9 to A9 vamp (i to IV in dorian). The drop moves up a whole
@@ -28,22 +28,25 @@ setcpm(120 / 4)
 const prog = "<Em9 A9>"
 
 // ---- the bass line (two bars) --------------------------------------------------
-// Six held notes a bar instead of quick octave pops: it still syncopates, but rolls
-// instead of poking
+// Funk sixteenths: a solid hit on the downbeat, then pushes on the "a" and "e" with rests
+// between them, so the gaps groove as much as the notes. It stays low, with no octave pops
 const hook = note(`<
-  [e2@3 ~ e2@2 g2@2 a2@3 ~ b2@2 d3@2]
-  [a2@3 ~ a2@2 c#3@2 d3@3 ~ e3@2 g2@2]
+  [e2@2 ~ e2 ~ e2 g2@2 ~ a2 ~ a2 b2@2 d3 ~]
+  [a2@2 ~ a2 ~ a2 c#3@2 ~ d3 ~ c#3 a2@2 g2 f#2]
 >`)
+  // accents on the downbeat and the longer notes, with quieter pickups in between
+  .velocity("1 1 1 .7 1 .65 1 1 1 .85 1 .65 1 1 .85 .75")
 
-// A soft attack, a dark filter and only a touch of grit
+// A quick attack, and a filter that snaps shut on every note so the rhythm speaks
 const bass = hook
-  .s("sawtooth").lpf(850).attack(.012).decay(.2).sustain(.75).release(.12)
-  .shape(.12).gain(.6)
+  .s("sawtooth").lpf(700).lpenv(1.3).lpattack(.003).lpdecay(.11).lpsustain(.25)
+  .attack(.004).decay(.14).sustain(.6).release(.05).clip(.9)
+  .shape(.15).gain(.78)
 
 // The sub sits an octave below for weight
-const bassSub = hook.add(note(-12)).s("sine").attack(.01).sustain(.9).release(.12).gain(.4)
+const bassSub = hook.add(note(-12)).s("sine").attack(.006).sustain(.85).release(.05).clip(.9).gain(.5)
 
-const bassIntro = bass.lpf(saw.range(250, 850).slow(4))
+const bassIntro = bass.lpf(saw.range(250, 700).slow(4))
 
 // ---- keys ---------------------------------------------------------------------
 // synth brass: short, punchy, on the off-16ths
@@ -65,25 +68,34 @@ const keys = chord(prog).voicing()
   .s("gm_epiano1").gain(.45).room(.5)
 
 // ---- saxes ----------------------------------------------------------------------
-// The alto and tenor play their plain samples. The bari layers two sample sets
-// (the warmer GeneralUser set plus the JCLive set a hair sharp and a few
-// milliseconds late) with a scoop, a slow vibrato and uneven dynamics.
-// (sax names go in single quotes: Strudel reads double-quoted strings as patterns)
-const sax = (line, name, level) => line.s(name).release(.2).gain(level).room(.35)
-const bari = (line, level) => stack(
-  line.s('gm_baritone_sax').n(4).velocity(perlin.range(.8, 1)),
-  line.s('gm_baritone_sax').n(0).add(note(.12)).late(.006).velocity(.45)
-).gain(level).penv(.7).pattack(.05).vib(5.5).vibmod(.12)
-  .release(.2).lpf(3800).room(.35)
+// Every sax is a real tenor recorded note by note (VCSL, public domain). There's no alto or
+// bari in the set, so those shift the tenor by the difference in size between the horns: up
+// a fourth for the alto, down a fifth for the bari. Shifting the whole recording moves the
+// body of the sound along with the pitch, so each one sounds like a smaller or bigger horn.
+// The set names its notes an octave below where they sound, hence the extra 12.
+// (sample names go in single quotes: Strudel reads double-quoted strings as patterns)
+const horn = (line, size, level, name = 'sax') => line.add(note(-12 - size))
+  .s(name).speed(2 ** (size / 12)).release(.12).gain(level).room(.3)
+const ALTO = 5
+const TENOR = 0
+const BARI = -7
 
 // three notes a bar, held, starting on beat 2 so the bass hook has the downbeat
-const leadLine = note(`<
-  [~ ~ ~ ~ b4 d5 e5@6 ~ ~ ~ ~]
-  [~ ~ ~ ~ a5@2 g5@2 e5@6 ~ ~]
+const leadPickup = note(`<
+  [~ ~ ~ ~ b3 d4 ~@6 ~ ~ ~ ~]
+  [~ ~ ~ ~ a4@2 g4@2 ~@6 ~ ~]
+>`)
+const leadHold = note(`<
+  [~ ~ ~ ~ ~ ~ e4@6 ~ ~ ~ ~]
+  [~ ~ ~ ~ ~@2 ~@2 e4@6 ~ ~]
 >`)
 
-// The tenor plays it on its own in the montage and "make it yours"
-const tenor = sax(leadLine.add(note(-12)), 'gm_tenor_sax', .65)
+// The tenor plays it on its own in the montage and "make it yours". The held notes use
+// the takes played with vibrato, skipping the first breath so they still land on time
+const tenor = stack(
+  horn(leadPickup, TENOR, 1.3),
+  horn(leadHold, TENOR, 1.55, 'sax_vib').begin(.006)
+)
 
 // The performance is a call and response inside every bar. Beats 1-2: the alto
 // calls with the tenor an octave under it. Beats 3-4: the bari answers low with the
@@ -97,10 +109,10 @@ const response = note(`<
   [~ ~ ~ ~ ~ ~ ~ g2 ~ e2 ~ d2 e2@4]
 >`)
 const callAndResponse = stack(
-  sax(callLine, 'gm_alto_sax', .7),
-  sax(callLine.add(note(-12)), 'gm_tenor_sax', .4),
-  bari(response, .75),
-  sax(response.add(note(12)), 'gm_tenor_sax', .45)
+  horn(callLine, ALTO, 1.4),
+  horn(callLine.add(note(-12)), TENOR, .75),
+  horn(response, BARI, 1.45),
+  horn(response.add(note(12)), TENOR, .75)
 )
 
 // the drop: melodic parts up a whole step
@@ -130,7 +142,10 @@ const crash  = s("<[cr, bd] ~ ~ ~>").bank("RolandTR909").gain(.9).room(.8)
 const riser  = s("white").lpf(saw.range(300, 12000)).gain(saw.range(0, .35))
 
 // ---- sections --------------------------------------------------------------
-const coldOpen    = stack(bassIntro, bassSub)
+// The sax recordings are big, so the cold open plays every sax line silently: they're
+// loaded by the time the first one is heard
+const warmUp      = stack(tenor, up(callAndResponse)).gain(0)
+const coldOpen    = stack(bassIntro, bassSub, warmUp)
 const reveal      = stack(crash, bass, bassSub, stabs, kick)
 const liquidGlass = stack(bass, bassSub, stabs, keys, kick, hats)
 const search      = stack(bass, bassSub, stabs, keys, kick, clap, hats, openHh)

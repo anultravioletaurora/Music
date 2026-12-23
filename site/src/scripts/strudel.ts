@@ -50,6 +50,8 @@ export function loadEngine(): Promise<Repl> {
 			webaudio.samples(`${DOUGH}/piano.json`),
 			webaudio.samples('github:tidalcycles/dirt-samples'),
 		])
+		// Both sets have a "sax", and the last one loaded wins: strudel.cc plays this one, a real tenor recorded note by note
+		await webaudio.samples(`${DOUGH}/vcsl.json`)
 		return repl
 	})()
 	// Let a failed load be retried on the next press
